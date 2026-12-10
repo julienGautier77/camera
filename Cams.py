@@ -1,5 +1,5 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-#!usr/bin/python
 """
 Created on Wed Nov  28 15:15:26 2018
 Camera Imaging sources

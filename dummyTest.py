@@ -1,4 +1,4 @@
-#!C:\Users\APPLI/loaenv/bin/python3.12
+#!/usr/bin/env python3
 from PyQt6.QtWidgets import QApplication
 from camera import CAMERA
 import sys

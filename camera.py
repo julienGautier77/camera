@@ -1,36 +1,26 @@
-#!/home/upx/loaenv/bin/python3.12
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 """
 Created on Tue Mar 24 10:59:16 2020
 
-a Python user interface for camera allied vison, ImgingSource, Balser ,pixelink ,ids 
-Scan with RSAI Motors motRSAI = True
-check if confserver.ini file is good in visu folder and in camera foldser
+a Python user interface for cameras : Allied Vision, Basler, IDS, ImagingSource,
+Pixelink and simulated cameras (dummy, dummyGauss). Display with visu.
 
+The camera is chosen by its name in confCamera.ini (created at the first start
+from confCamera-SOURCE.ini, not in git). Use createNewCam.py to add a camera.
+Motors : RSAI motors through the zmq server, address in confServer.ini.
 
+install (loaenv or Miniforge prompt) :
+    pip install git+https://github.com/julienGautier77/visu
 
-on conda prompt :
-
-pip install git+https//github.com/julienGautier77/visu
-
-    for allied vision camera :
-    install aliiedVision SDK (https://www.alliedvision.com/en/products/software.html)
-    if vimbaX installed  pip install https://github.com/alliedvision/VmbPy   or pip install D:\install\vmbpy-1.0.4-py3-none-any.whl
-    if vimba installed : pip install git+https://github.com/alliedvision/VimbaPython
-
-    for Basler camera :
-        pip install pypylon: https://github.com/basler/pypylon 
-    
-    for imagingSource:
-        all is the dll folder
-    
-    for IdS camera :
-        pip install pyueye
-    
-    for pixelink 
-        all is the dll folder
-
+    Allied Vision : install Vimba X, then pip install vmbpy
+                    (https://github.com/alliedvision/VmbPy)
+                    old Vimba 2.5 + VimbaPython is still used as a fallback
+    Basler : install pylon, then pip install pypylon
+    IDS : install IDS Software Suite (uEye), then pip install pyueye
+    ImagingSource : Windows only, all is in the dll folder
+    Pixelink : pip install pixelinkWrapper
 
 @author: juliengautier
 """
@@ -75,15 +65,11 @@ class CAMERA(QWidget):
         '''
         Parameters
         ----------
-        cam : TYPE str, optional
+        cam : TYPE str
             DESCRIPTION. 
-                cam='choose' : generate a input dialog box which the list of all the camera connected (allied,basler,imagingSource) 
-                cam='cam1' : open the camera by the ID and type save in the confFile.ini 
-                cam='menu': generate a input dialog box with a menu with all the camera name present in the .ini file
-                cam='firstGuppy' open the first allied vision camera
-                cam='firstBasler' open the first Basler camera
-                cam='firstImgSource' open the first ImagingSource camera
-            The default is 'choose'.
+                name of the camera in the confFile (section created by
+                createNewCam.py with camType and camId).
+                An unknown name opens the window with "no camera".
         confFile : TYPE str, optional
             DESCRIPTION. 
                 confFile = the ini file in lacl path
@@ -858,7 +844,7 @@ if __name__ == "__main__":
     
     appli = QApplication(sys.argv) 
     appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
-    path = '/home/gautier/Documents/confCamera.ini'
-    e = CAMERA(cam='test',motRSAI=False,aff='right' )#,confpath=path  )
+    cam = sys.argv[1] if len(sys.argv) > 1 else 'dummyGauss'  # name in confCamera.ini
+    e = CAMERA(cam=cam, motRSAI=False, aff='right')
     e.show()
     sys.exit(appli.exec())   
