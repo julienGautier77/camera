@@ -7,11 +7,18 @@ Created on Tue Mar 22 11:24:01 2022
 Create a message with the list of camera connected (Basler allied vision imaging source, pixelink)
 Add in the config file the parameter for the cam choosed
 Generate a .py to run the new camera and a shortcut on the desktop
+Three kinds of program can be generated (APP_TYPES) :
+    - camera only (camera.CAMERA)
+    - camera for focal spot : 3 motors Lat, Vert, Focus, calibration and
+      best focus (CamFocusCalib.CAMERAFOCUS)
+    - camera with one motor and scan (CamMoteurScan.CAMERAONEMOTOR)
 @author: gautier
 """
 
 from PyQt6.QtWidgets import QApplication,QWidget,QMessageBox
-from PyQt6.QtWidgets import QInputDialog
+from PyQt6.QtWidgets import QInputDialog, QDialog, QVBoxLayout, QHBoxLayout, QLabel
+from PyQt6.QtWidgets import QListWidget, QPushButton, QTextBrowser
+import importlib.util
 from PyQt6 import QtCore
 from PyQt6.QtGui import QIcon
 import sys
@@ -21,10 +28,140 @@ import subprocess
 import time
 import qdarkstyle
 
+# (text of the choice, module, class, arguments of the class)
+APP_TYPES = (
+    ('Camera only', 'camera', 'CAMERA', ",scan=False,motRSAI = False"),
+    ('Camera for focal spot (3 motors : calibration and best focus)', 'CamFocusCalib', 'CAMERAFOCUS', ''),
+    ('Camera with one motor (scan)', 'CamMoteurScan', 'CAMERAONEMOTOR', ''),
+)
+
+# proposed when no camera is connected : (text, camType of camera.py)
+DUMMY_CAMS = (
+    ('dummy Gaussian camera (simulated spot)', 'dummyGauss'),
+    ('dummy camera (random noise)', 'dummy'),
+)
+
+
+HELP_TEXT = """
+<h3>The camera is not in the list ?</h3>
+<p><b>First :</b></p>
+<ul>
+<li>Close every program that uses the camera (pylon Viewer, Vimba X Viewer, uEye Cockpit,
+another camera program) : a camera can be opened by only one program at a time.</li>
+<li>Check the cable and the power : GigE camera powered by PoE (switch or injector on),
+USB3 camera on a USB3 port (blue), no long passive hub.</li>
+<li>After each change, restart createNewCam.</li>
+</ul>
+
+<h3>Basler &nbsp; <small>(python module pypylon : %(pypylon)s)</small></h3>
+<ol>
+<li>Open <b>pylon Viewer</b>. If the camera is visible there, it works : close pylon Viewer
+and restart createNewCam.</li>
+<li>Not visible (GigE camera) : open <b>pylon IP Configurator</b>. The camera must be in the
+same subnet as the network card of the PC (ex : network card 10.0.2.1 / 255.255.255.0 &rarr;
+camera 10.0.2.x, x from 2 to 254 and not used by another device). If the camera is shown in red (not reachable) : give it a fixed IP
+address in this subnet, click <b>Save</b> (persistent IP), then look again in pylon Viewer.</li>
+<li>USB camera : check that the USB support of pylon is installed (pylon installer).</li>
+</ol>
+
+<h3>Allied Vision &nbsp; <small>(python module vmbpy : %(vmbpy)s)</small></h3>
+<ol>
+<li>Open <b>Vimba X Viewer</b>. If the camera is visible there, it works : close Vimba X Viewer
+and restart createNewCam.</li>
+<li>Not visible (GigE camera) : the camera must be in the same subnet as the network card.
+In Vimba X Viewer use <b>Force IP</b> / IP configuration to give it an address in this subnet.
+On Windows, check with <b>Vimba X Driver Installer</b> that the GigE filter driver is installed
+on the network card.</li>
+<li>USB camera : the USB transport layer of Vimba X must be installed
+(VimbaUSBTL ; on Linux run the Install script of the transport layer).</li>
+</ol>
+
+<h3>IDS &nbsp; <small>(python module pyueye : %(pyueye)s)</small></h3>
+<ol>
+<li>Open <b>IDS uEye Cockpit</b> (or IDS peak Cockpit). If the camera is visible there, it works :
+close the cockpit and restart the camera program.</li>
+<li>Not visible (GigE camera) : open <b>IDS Camera Manager</b>. The camera must have an IP address
+in the same subnet as the network card (ETH settings, automatic configuration), and the
+uEye service / daemon must run.</li>
+<li>In the list the IDS cameras are shown with their camera ID (set in IDS Camera Manager,
+1 to 254) : two cameras must not have the same ID.</li>
+</ol>
+
+<h3>No camera at all ?</h3>
+<p>Without camera, createNewCam proposes simulated cameras (dummy Gaussian camera, dummy camera)
+to test the programs.</p>
+"""
+
+
+def moduleStatus(name):
+    return 'installed' if importlib.util.find_spec(name) is not None else '<span style="color:#ff6b6b">NOT installed</span>'
+
+
+class CAMERACHOICE(QDialog):
+    '''
+    list of the cameras with a Help button (what to check if the camera is
+    not in the list)
+    '''
+
+    def __init__(self, label, items, parent=None):
+        super(CAMERACHOICE, self).__init__(parent)
+        self.setWindowTitle('Select a camera')
+        self.setWindowFlags(self.windowFlags() | QtCore.Qt.WindowType.WindowStaysOnTopHint)
+        vbox = QVBoxLayout(self)
+        vbox.addWidget(QLabel(label))
+        self.listWidget = QListWidget()
+        self.listWidget.addItems([str(i) for i in items])
+        if items:
+            self.listWidget.setCurrentRow(0)
+        self.listWidget.itemDoubleClicked.connect(self.accept)
+        vbox.addWidget(self.listWidget)
+        hbox = QHBoxLayout()
+        helpButton = QPushButton('Help')
+        helpButton.setToolTip('the camera is not in the list ?')
+        helpButton.clicked.connect(self.showHelp)
+        okButton = QPushButton('OK')
+        okButton.setDefault(True)
+        okButton.clicked.connect(self.accept)
+        cancelButton = QPushButton('Cancel')
+        cancelButton.clicked.connect(self.reject)
+        hbox.addWidget(helpButton)
+        hbox.addStretch(1)
+        hbox.addWidget(cancelButton)
+        hbox.addWidget(okButton)
+        vbox.addLayout(hbox)
+        self.resize(420, 260)
+
+    def showHelp(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle('Help : camera not found')
+        v = QVBoxLayout(dlg)
+        text = QTextBrowser()
+        text.setHtml(HELP_TEXT % {'pypylon': moduleStatus('pypylon'), 'vmbpy': moduleStatus('vmbpy'),
+                                  'pyueye': moduleStatus('pyueye')})
+        v.addWidget(text)
+        close = QPushButton('Close')
+        close.clicked.connect(dlg.accept)
+        v.addWidget(close)
+        dlg.resize(650, 650)
+        dlg.exec()
+
+    @staticmethod
+    def getCamera(parent, label, items):
+        '''
+        return (chosen item, ok) as QInputDialog.getItem
+        '''
+        dlg = CAMERACHOICE(label, items, parent)
+        if dlg.exec() == QDialog.DialogCode.Accepted and dlg.listWidget.currentRow() >= 0:
+            return items[dlg.listWidget.currentRow()], True
+        return None, False
+
 
 class NEWCAM(QWidget):
     
     def __init__(self,motRSAI=False):
+        '''
+        motRSAI : True -> 'Camera with one motor' is the default choice
+        '''
         
         super(NEWCAM, self).__init__()
         p = pathlib.Path(__file__)
@@ -69,7 +206,7 @@ class NEWCAM(QWidget):
         try :
             import pixelinkCam
             self.itemsPixelink = pixelinkCam.PIXELINK.camAvailable()
-            self.lenImgPixelink = len(self.itemsPixelink)
+            self.lenPixelink = len(self.itemsPixelink)
             
         except:
             #print('No pixelink camera connected')
@@ -77,15 +214,35 @@ class NEWCAM(QWidget):
             self.lenPixelink = 0
             pass 
         
-        items = self.itemsGuppy+list(self.itemsBasler)+self.itemsImgSource+self.itemsPixelink
-        
-        item, ok = QInputDialog.getItem(self, "Select a camera","List of avaible camera", items, 0, False,flags=QtCore.Qt.WindowType.WindowStaysOnTopHint)
+        try :
+            import idsCam
+            self.itemsIds = idsCam.camAvailable()
+            self.lenIds = len(self.itemsIds)
+        except:
+            #print('No IDS camera connected or pyueye not installed')
+            self.itemsIds = []
+            self.lenIds = 0
+            pass
+
+        items = self.itemsGuppy+list(self.itemsBasler)+self.itemsImgSource+self.itemsPixelink+self.itemsIds
+        label = "List of avaible camera"
+        dummyNames = [d[0] for d in DUMMY_CAMS]
+        if not items:
+            # no camera connected : simulated cameras (to test without camera)
+            items = list(dummyNames)
+            label = "No camera connected : simulated camera"
+
+        item, ok = CAMERACHOICE.getCamera(self, label, items)
         
         if ok and item:
             
             indexItem = items.index(item)
         
-            if indexItem < self.lenGuppy :
+            if item in dummyNames:
+                self.cameraType = DUMMY_CAMS[dummyNames.index(item)][1]
+                self.camID = 1
+                self.isConnected = True
+            elif indexItem < self.lenGuppy :
                 indexItem = indexItem
                 self.cameraType = "allied"
                 self.camID = alliedCam.getCamID(indexItem)
@@ -107,6 +264,12 @@ class NEWCAM(QWidget):
                 indexItem = indexItem - self.lenGuppy - self.lenBasler  -self.lenImgSource
                 self.cameraType = "pixelink"
                 self.camID = pixelinkCam.getCamID(indexItem)
+                self.isConnected = True
+
+            elif indexItem >= self.lenBasler + self.lenGuppy + self.lenImgSource + self.lenPixelink and indexItem < len(items):
+                indexItem = indexItem - self.lenGuppy - self.lenBasler - self.lenImgSource - self.lenPixelink
+                self.cameraType = "ids"
+                self.camID = idsCam.getCamID(indexItem)
                 self.isConnected = True
 
             else:
@@ -136,15 +299,27 @@ class NEWCAM(QWidget):
             
         if self.isConnected is True :
             item, ok = QInputDialog.getText(self, "Choose a camera name","Name ?: ",flags=QtCore.Qt.WindowType.WindowStaysOnTopHint)
+            if not ok or not item.strip():
+                print('No camera name : nothing created')
+                return
             p = pathlib.Path(__file__)
-            self.nbcam = item
+            self.nbcam = item.strip()
+            # kind of program to generate
+            texts = [t[0] for t in APP_TYPES]
+            typ, ok = QInputDialog.getItem(self, "Type of camera program", "Program for " + self.nbcam + " :",
+                                           texts, 2 if motRSAI else 0, False,
+                                           flags=QtCore.Qt.WindowType.WindowStaysOnTopHint)
+            if not ok:
+                print('No type chosen : nothing created')
+                return
+            appText, appModule, appClass, appArgs = APP_TYPES[texts.index(typ)]
             self.confpath = str(p.parent / 'confCamera.ini') # ini file with global path
             self.conf = QtCore.QSettings(self.confpath, QtCore.QSettings.Format.IniFormat) # ini file 
         
             # create a new camera in the config file 
             if self.cameraType == "allied":
                 self.conf.setValue(self.nbcam+"/LineTrigger","Lines")
-            if self.cameraType == "basler":
+            if self.cameraType in ("basler", "dummy", "dummyGauss"):
                 self.conf.setValue(self.nbcam+"/LineTrigger","Line1")
                 
             self.conf.setValue(self.nbcam+"/bgPath","C:/Users/loa/Dropbox (LOA)/Programmes Python/acquisitionPrinceton/data")
@@ -194,14 +369,10 @@ class NEWCAM(QWidget):
             env = sys.executable
             print ('path',pathlib.Path(__file__).parent.parent.parent.parent)
             print(fichierName)
-            #strCam="     e = CAMERA(cam='" +self.nbcam + "')"
-            strCam = "     e = CAMERA(cam='" +self.nbcam + "',scan=False,motRSAI = False)"
             top = '#!'+env
-            if motRSAI is True :
-                strCam = "     e = CAMERAONEMOTOR(cam='" +self.nbcam + "')"
-                lines = [top,'from PyQt6.QtWidgets import QApplication','from CamMoteurScan import CAMERAONEMOTOR','import sys','import qdarkstyle','']
-            else: 
-                lines = [top,'from PyQt6.QtWidgets import QApplication','from camera import CAMERA','import sys','import qdarkstyle','']
+            strCam = "     e = " + appClass + "(cam='" + self.nbcam + "'" + appArgs + ")"
+            lines = [top, '# ' + appText, 'from PyQt6.QtWidgets import QApplication',
+                     'from ' + appModule + ' import ' + appClass, 'import sys', 'import qdarkstyle', '']
             lines2 = ['if __name__ == "__main__":','     appli = QApplication(sys.argv) ',"     appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))",""]
             lines3 = [strCam,"     e.show()","     appli.exec()"]
             

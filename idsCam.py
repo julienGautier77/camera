@@ -20,6 +20,45 @@ import numpy as np
 
 from pyueye import ueye  ## 
 
+
+# list of the connected cameras, filled by camAvailable() : (camera ID, text)
+_camList = []
+
+
+def camAvailable():
+    '''
+    list of the connected uEye cameras (text for createNewCam) ;
+    the camera ID (1-254, set in IDS Camera Manager) is given by getCamID
+    NOT TESTED with a camera (written from the pyueye 4.96 structures)
+    '''
+    global _camList
+    _camList = []
+    try:
+        num = ueye.c_int()
+        if ueye.is_GetNumberOfCameras(num) != ueye.IS_SUCCESS or num.value < 1:
+            return []
+        camList = ueye.UEYE_CAMERA_LIST(uci=(ueye.UEYE_CAMERA_INFO * num.value))
+        camList.dwCount = ueye.c_uint(num.value)
+        if ueye.is_GetCameraList(camList) != ueye.IS_SUCCESS:
+            return []
+        for i in range(int(camList.dwCount)):
+            info = camList.uci[i]
+            model = info.Model.decode(errors='ignore').strip('\x00 ')
+            serial = info.SerNo.decode(errors='ignore').strip('\x00 ')
+            camId = int(info.dwCameraID)
+            _camList.append((camId, 'IDS %s  SN %s  (ID %d)' % (model, serial, camId)))
+    except Exception as e:
+        print('IDS camera list error :', e)
+        _camList = []
+    return [t for _, t in _camList]
+
+
+def getCamID(index):
+    '''
+    camera ID of the camera index of camAvailable() (used by openCamByID)
+    '''
+    return _camList[index][0]
+
        
     
 class IDS (QWidget):
