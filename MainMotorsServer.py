@@ -21,9 +21,10 @@ class MAINMOTOR(QWidget):
     """  widget
 
     """
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, CAM=None):
 
         super(MAINMOTOR, self).__init__(parent)
+        self.CAM = CAM  # camera used by the scans of the motor windows
 
         p = pathlib.Path(__file__).parent
         sepa = os.sep
@@ -96,7 +97,7 @@ class MAINMOTOR(QWidget):
                 self.open_widget(self.motorCreated[index])
             else :
                 
-                self.motorWidget = ONEMOTORGUI(self.IPadress,self.numMotor)
+                self.motorWidget = ONEMOTORGUI(self.IPadress,self.numMotor, CAM=self.CAM)
                 time.sleep(0.1)
                 self.open_widget(self.motorWidget)
                 self.motorCreatedId.append(motorID)

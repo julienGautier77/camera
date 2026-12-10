@@ -94,7 +94,7 @@ class SCAN(QWidget):
         
         self.val_nbr_step.setMaximum(10000)
         self.val_nbr_step.setMinimum(1)
-        self.val_nbr_step.setValue=10
+        self.val_nbr_step.setValue(10)
         
         self.lab_step = QLabel("step value")
         self.val_step = QDoubleSpinBox()
@@ -442,7 +442,8 @@ class ThreadScan(QtCore.QThread):
                     time.sleep(0.01)
                     print('Acquisition en cours n°',nbImage)
                     while True:
-                        print('cam is running in thread',self.CamisrunnigFct())
+                        # (do not call CamisrunnigFct here : it sets Camisrunnig to False
+                        # and the scan did not wait for the image)
                         if self.Camisrunnig == False:
                             break # if cam is ruunig we wait else break 
                         if self.stop==True:

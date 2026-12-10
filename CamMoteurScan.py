@@ -38,7 +38,7 @@ class CAMERAONEMOTOR(QWidget):
         self.parent = parent
         self.kwds = kwds
         self.CAM = CAMERA(cam=cam,configFile=confFile,separate=False,motRSAI=True,**self.kwds)
-        self.MOTWidget = MAINMOTOR()
+        self.MOTWidget = MAINMOTOR(CAM=self.CAM)
         #self.MOTWidget.startThread2()
         sepa = os.sep
         p = pathlib.Path(__file__)

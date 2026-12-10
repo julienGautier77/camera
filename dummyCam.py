@@ -261,7 +261,7 @@ class ThreadOneAcq(QtCore.QThread):
     def run(self):
         self.newStateCam.emit(True)
 
-        for i in range(100):
+        for i in range(int(self.parent.nbShot)):  # exactly nbShot images
             if self.stopRunAcq is not True:
 
                 try:
