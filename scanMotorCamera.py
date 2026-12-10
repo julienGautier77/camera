@@ -316,7 +316,7 @@ class SCAN(QWidget):
 
     def acquireOneImage(self):
         self.camIsRunning=True
-        self.acqMain.emit() # emit to CamOneMoteurScan
+        self.acqMain.emit() # emit to CamPhaseRetrieval
 
     
     # def ScanCamisrunnig(self,etat):

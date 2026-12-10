@@ -22,7 +22,7 @@ from phaseRetrieval import PHASE
 import os
 import pathlib
 
-class CAMERAONEMOTOR(QWidget):
+class CAMERAPHASE(QWidget):
     """
     Widget combining a camera acquisition window with a single motor
     control dock (ONEMOTOR) and a motor scan window (SCAN).
@@ -38,7 +38,7 @@ class CAMERAONEMOTOR(QWidget):
         mot0= name of the motor to control
         motorType : type of motor ('RSAI')
         """
-        super(CAMERAONEMOTOR, self).__init__(parent)
+        super(CAMERAPHASE, self).__init__(parent)
         self.parent = parent
         self.kwds = kwds
         self.CAM = CAMERA(cam=cam,configFile=confFile,separate=True,motRSAI=True,**self.kwds)
@@ -211,6 +211,6 @@ class CAMERAONEMOTOR(QWidget):
 if __name__ == "__main__":
      appli = QApplication(sys.argv) 
      appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
-     e = CAMERAONEMOTOR(cam='Foc P1',IpAdress="10.0.1.30", NoMotor=10)
+     e = CAMERAPHASE(cam='Foc P1',IpAdress="10.0.1.30", NoMotor=10)
      e.show()
      appli.exec()
