@@ -43,16 +43,11 @@ class SCAN(QWidget):
             self.name=str(self.conf.value(self.motor+"/Name"))
             self.stepmotor=float(self.conf.value(self.motor+"/stepmotor"))
         except:
+            # no motor configuration : dummy motor (values of the former fichiersConfig/configMoteurTest.ini)
             print('dummy motors class in scan class')
             self.motor='testMot1'
-            p = pathlib.Path(__file__)
-            sepa=os.sep
-            filemotorIni=str(p.parent)+sepa+'fichiersConfig'+sepa+'configMoteurTest.ini'
-            print(filemotorIni)
-            self.conf=QtCore.QSettings(filemotorIni, QtCore.QSettings.Format.IniFormat)
-            self.name=str(self.conf.value(self.motor+"/Name"))
-
-            self.stepmotor=float(self.conf.value(self.motor+"/stepmotor"))
+            self.name='test mot 1'
+            self.stepmotor=0.4
         self.setup()
         self.actionButton()
         self.unit()
