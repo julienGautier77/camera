@@ -349,6 +349,18 @@ class CAMERA(QWidget):
             self.runButton.setStyleSheet("QToolButton:!pressed{border-image: url(%s);background-color: gray ;border-color: gray;}""QToolButton:pressed{image: url(%s);background-color: gray ;border-color: gray}"%(self.iconPlay,self.iconPlay))
             self.snapButton.setStyleSheet("QToolButton:!pressed{border-image: url(%s);background-color: gray ;border-color: gray;}""QToolButton:pressed{image: url(%s);background-color: gray ;border-color: gray}"%(self.iconSnap,self.iconSnap))
             
+    def restoreScaleFactor(self):
+        '''
+        visu does not save the state of its 'Scale Factor' check box
+        (preferences) : it is saved here in the camera ini file (key scaleFactor)
+        '''
+        pref = getattr(self.visualisation, 'winPref', None)
+        box = getattr(pref, 'checkBoxAxeScale', None)
+        if box is None:
+            return
+        box.setChecked(str(self.conf.value(self.nbcam + '/scaleFactor')).lower() == 'true')
+        box.toggled.connect(lambda state: self.conf.setValue(self.nbcam + '/scaleFactor', state))
+
     def setup(self):  
             """
               user interface definition 
@@ -515,6 +527,7 @@ class CAMERA(QWidget):
                 self.visualisation = SEELIGHT(parent=self, name=self.nbcam, spectro=False, **self.kwds)
                     
             self.setWindowTitle(self.cameraType+"   " + self.ccdName+ '     v. '+ self.version+"   " +'Visu v. '+ self.visualisation.version)   
+            self.restoreScaleFactor()
             self.dockTrig.setTitleBarWidget(QWidget())        
             self.dockControl.setTitleBarWidget(QWidget())  # to avoid tittle
             self.dockShutter.setTitleBarWidget(QWidget())

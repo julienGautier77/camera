@@ -361,6 +361,9 @@ class CALIBRATION(QWidget):
         if 'Y' in newStep:
             txt += '  stepY %.4f -> %.4f' % (pref.stepY, newStep['Y'])
             pref.stepYBox.setValue(newStep['Y'])
+        # axes and measurements of visu in um
+        pref.checkBoxAxeScale.setChecked(True)
+        txt += '  (Scale Factor on)'
         pref.conf.sync()
         try:
             self.CAM.visualisation.ScaleImg()
