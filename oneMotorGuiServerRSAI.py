@@ -790,4 +790,4 @@ if __name__ == '__main__':
     mot1 = ONEMOTORGUI(IpAdress="10.0.2.30", NoMotor = 14, showRef=False, unit=1,jogValue=100)
     mot1.show()
     mot1.startThread2()
-    appli.exec_()
+    appli.exec()

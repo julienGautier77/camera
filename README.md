@@ -38,7 +38,7 @@ Works with different cameras types:
   appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))    
   e = CAMERA("cam='FirstAllied'",fft='off',meas='on',affLight=False)    
   e.show()   
-  appli.exec_()    
+  appli.exec()    
   
   Or use createNewCam.py :
   

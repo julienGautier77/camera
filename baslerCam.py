@@ -171,13 +171,17 @@ class BASLER (QtCore.QThread):
         
         self.model = self.cam0.DeviceModelName.GetValue()
         print('model',self.model)
-        if self.model in ('a2A4096-9gmBAS', 'a2A3840-13gmBAS'):
-            self.camLanguage['exposure'] = 'ExposureTime'
-            self.camLanguage['gain'] = 'Gain'
-        else :
-            self.camLanguage['exposure'] = 'ExposureTimeAbs'
-            self.camLanguage['gain'] = 'GainRaw'
-        print('model',self.model)
+        # Recent cameras (ace 2, dart, USB3 ...) use the SFNC 2.x names ExposureTime / Gain,
+        # older ace GigE use ExposureTimeAbs / GainRaw : ask the camera which ones it has
+        nodemap = self.cam0.GetNodeMap()
+
+        def nodeAvailable(name):
+            node = nodemap.GetNode(name)
+            return node is not None and genicam.IsAvailable(node)
+
+        self.camLanguage['exposure'] = 'ExposureTime' if nodeAvailable('ExposureTime') else 'ExposureTimeAbs'
+        self.camLanguage['gain'] = 'Gain' if nodeAvailable('Gain') else 'GainRaw'
+        print('parameters', self.camLanguage['exposure'], self.camLanguage['gain'])
     
         self.attExp = getattr(self.cam0,self.camLanguage['exposure'])
         self.attGain = getattr(self.cam0,self.camLanguage['gain'])
@@ -210,6 +214,11 @@ class BASLER (QtCore.QThread):
         
         self.camParameter["gainMax"] = self.attGain.GetMax()
         self.camParameter["gainMin"]= self.attGain.GetMin()
+        try:  # bit depth from the pixel format (Mono8, Mono10, Mono12 ...) for the saturation indicator
+            digits = ''.join(c for c in str(self.cam0.PixelFormat.GetValue()) if c.isdigit())
+            self.camParameter["bitDepth"] = int(digits) if digits else 8
+        except Exception:
+            pass
         #if exposure time save in the ini file is not in the range we put the minimum
         
         if self.camParameter["expMin"] <=float(self.conf.value(self.nbcam+"/shutter"))<=self.camParameter["expMax"]:

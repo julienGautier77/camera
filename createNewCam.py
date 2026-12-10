@@ -202,7 +202,7 @@ class NEWCAM(QWidget):
             else: 
                 lines = [top,'from PyQt6.QtWidgets import QApplication','from camera import CAMERA','import sys','import qdarkstyle','']
             lines2 = ['if __name__ == "__main__":','     appli = QApplication(sys.argv) ',"     appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))",""]
-            lines3 = [strCam,"     e.show()","     appli.exec_()"]
+            lines3 = [strCam,"     e.show()","     appli.exec()"]
             
             with open(fichierName, "w") as fichier:
                 fichier.write('\n'.join(lines))
@@ -293,4 +293,4 @@ if __name__ == "__main__":
     appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
     e = NEWCAM(motRSAI=False)
     # e.show()
-    # appli.exec_()       
+    # appli.exec()       

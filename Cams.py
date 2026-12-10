@@ -187,6 +187,6 @@ if __name__=='__main__':
     app.setStyleSheet(qdarkstyle.load_stylesheet_pyqt5())
     multiTab=App4Cam()
     multiTab.show()
-    sys.exit(app.exec_() )
+    sys.exit(app.exec() )
 
 

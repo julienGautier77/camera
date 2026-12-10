@@ -402,7 +402,7 @@ if __name__ == "__main__":
     
     appli = QApplication(sys.argv) 
     e = PIXELINK(cam=None)
-    appli.exec_()              
+    appli.exec()              
         
         
         

@@ -8,4 +8,4 @@ if __name__ == "__main__":
      appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
      e = CAMERA(cam='imgsource')
      e.show()
-     appli.exec_()
+     appli.exec()

@@ -49,6 +49,7 @@ except ImportError:
 import sys,time
 import pathlib,os
 import qdarkstyle
+import numpy as np
 import __init__
 
 __version__ = __init__.__version__
@@ -393,6 +394,27 @@ class CAMERA(QWidget):
             hbox1.setContentsMargins(0, 0, 0, 0)
             hbox1.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             vbox1.addLayout(hbox1)
+            # saturation indicator : grey = no image, green = ok, red = saturated pixels
+            hboxSat = QHBoxLayout()
+            hboxSat.setContentsMargins(0, 4, 0, 0)
+            self.satLed = QLabel()
+            self.satLed.setFixedSize(16, 16)
+            self.satText = QLabel('Sat')
+            self.satText.setStyleSheet('font : 9pt')
+            hboxSat.addStretch(1)
+            hboxSat.addWidget(self.satLed)
+            hboxSat.addWidget(self.satText)
+            hboxSat.addStretch(1)
+            vbox1.addLayout(hboxSat)
+            self.maxSeen = 0
+            try:  # number of saturated pixels needed to switch the indicator on (hot pixels)
+                self.satThreshold = max(1, int(self.conf.value(self.nbcam + '/satThreshold', 10)))
+            except (TypeError, ValueError):
+                self.satThreshold = 10
+            for w in (self.satLed, self.satText):
+                w.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                w.customContextMenuRequested.connect(self.setSatThreshold)
+            self.setSatLed(None)
             vbox1.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
             vbox1.setContentsMargins(0, 20, 10, 10)
             
@@ -579,6 +601,10 @@ class CAMERA(QWidget):
            
         self.data = data
         self.signalData.emit(self.data)
+        try:
+            self.checkSaturation(data)
+        except Exception as e:
+            print('saturation check error:', e)
         
         self.isRunning = False # we receive a data
         #print('data received in camera')
@@ -588,6 +614,69 @@ class CAMERA(QWidget):
         if self.CAM.camIsRunning == False:
             self.stopAcq()
     
+    def satLevel(self, data):
+        '''
+        saturation level of the image and how it was found :
+            1. bit depth given by the camera driver (camParameter["bitDepth"], ex allied Mono8/10/12)
+            2. bitDepth key of the camera in the ini file (to force it)
+            3. uint8 image : 255
+            4. otherwise guessed from the max value seen since the start : 8, 10, 12, 14 or 16 bits
+        '''
+        bits, how = None, ''
+        try:
+            bits = int(self.CAM.camParameter.get('bitDepth'))
+            how = 'camera'
+        except (AttributeError, TypeError, ValueError):
+            pass
+        if bits is None:
+            try:
+                bits = int(self.conf.value(self.nbcam + '/bitDepth'))
+                how = 'ini file'
+            except (TypeError, ValueError):
+                pass
+        if bits is None and data.dtype == np.uint8:
+            bits, how = 8, 'uint8 image'
+        if bits is None:
+            self.maxSeen = max(self.maxSeen, float(np.max(data)))
+            bits = next((b for b in (8, 10, 12, 14, 16) if self.maxSeen <= 2**b - 1), 16)
+            how = 'guessed from the max value seen, set bitDepth in the ini file to force it'
+        return 2**bits - 1, bits, how
+
+    def checkSaturation(self, data):
+        data = np.asarray(data)
+        level, bits, how = self.satLevel(data)
+        try:  # the sensor may clip a little below full scale (10-bit data shifted to 12 bits : 4092)
+            margin = float(self.conf.value(self.nbcam + '/satMargin', 0.01))
+        except (TypeError, ValueError):
+            margin = 0.01
+        limit = level * (1 - margin)
+        mx = float(np.max(data))
+        nsat = int(np.count_nonzero(data >= limit))
+        self.isSaturated = nsat >= self.satThreshold
+        self.setSatLed(self.isSaturated, 'max %d / %d  (%d bits : %s)\nsaturated pixels (>= %d) : %d'
+                       '  (red from %d, right click to change)'
+                       % (mx, level, bits, how, limit, nsat, self.satThreshold))
+
+    def setSatThreshold(self, pos=None):
+        '''right click on the indicator : number of saturated pixels to switch it on'''
+        n, ok = QInputDialog.getInt(self, 'Saturation', 'Number of saturated pixels to switch the indicator on :',
+                                    self.satThreshold, 1, 10**8)
+        if ok:
+            self.satThreshold = n
+            self.conf.setValue(self.nbcam + '/satThreshold', n)
+            self.conf.sync()
+            if getattr(self, 'data', None) is not None:
+                self.checkSaturation(self.data)
+
+    def setSatLed(self, saturated, tip='no image (right click : saturation threshold)'):
+        color = {None: '#606060', False: '#2ecc40', True: '#ff2020'}[saturated]
+        border = '#ff9090' if saturated else '#202020'
+        self.satLed.setStyleSheet('background-color: %s; border: 1px solid %s; border-radius: 8px' % (color, border))
+        self.satText.setText('SAT' if saturated else 'Sat')
+        self.satText.setStyleSheet('font : bold 9pt; color: #ff2020' if saturated else 'font : 9pt')
+        for w in (self.satLed, self.satText):
+            w.setToolTip(tip)
+
     def camIsRunning(self):
         self.isCamRunning = self.CAM.camIsRunning
         #self.signalRunning.emit(self.isCamRunning)

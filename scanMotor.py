@@ -462,4 +462,4 @@ if __name__=='__main__':
     appli=QApplication(sys.argv)
     s=SCAN()
     s.show()
-    appli.exec_()
+    appli.exec()

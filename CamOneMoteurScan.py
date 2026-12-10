@@ -213,4 +213,4 @@ if __name__ == "__main__":
      appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
      e = CAMERAONEMOTOR(cam='Foc P1',IpAdress="10.0.1.30", NoMotor=10)
      e.show()
-     appli.exec_()
+     appli.exec()

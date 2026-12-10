@@ -151,4 +151,4 @@ if __name__ == '__main__':
     appli = QApplication(sys.argv)
     s = MAINMOTOR()
     s.show()
-    appli.exec_()
+    appli.exec()

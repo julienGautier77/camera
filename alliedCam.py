@@ -38,18 +38,47 @@ try :
 except ImportError:
     print('error import pyQt6')
     
-import time,sys
+import time,sys,os
 import numpy as np
 
+
+def alliedTransportLayers():
+    '''
+    Allied Vision USB and GigE transport layers (.cti) found in GENICAM_GENTL64_PATH
+    The other GenTL producers installed with VimbaX (camera simulator, GigExpress RDMA
+    "No GigExpress settings found for interface ...") make the start of the API and
+    the opening of the camera several seconds slower.
+    environment variable ALLIED_ALL_TL=1 : all the transport layers are loaded
+    '''
+    if os.environ.get('ALLIED_ALL_TL'):
+        return []
+    found = {}
+    for d in os.environ.get('GENICAM_GENTL64_PATH', '').split(os.pathsep):
+        for name in ('VimbaUSBTL.cti', 'VimbaGigETL.cti'):
+            p = os.path.join(d, name)
+            if d and name not in found and os.path.isfile(p):
+                found[name] = p
+    return list(found.values())
+
+
 try :
-    import vmbpy #https://github.com/alliedvision/VmbPy   
+    import vmbpy #https://github.com/alliedvision/VmbPy
     print('VimbaX is used')
-    with vmbpy.VmbSystem.get_instance() as vmb:
-        cameraIds = vmb.get_all_cameras()
-        nbCamera = len(cameraIds)
-        print( nbCamera,"Alliedvision Cameras available :")
-        for i in range (0,nbCamera):
-            print(cameraIds[i])
+    _tl = alliedTransportLayers()
+    if _tl:
+        vmbpy.VmbSystem.get_instance().set_path_configuration(*_tl)
+        print('transport layers :', ', '.join(os.path.basename(p) for p in _tl))
+    # the API is started once and stays open until the end of the program : all the
+    # "with vmb" below only increment a counter (each start of the API costs ~1 s)
+    import atexit
+    vmb = vmbpy.VmbSystem.get_instance()
+    vmb.__enter__()
+    atexit.register(vmb.__exit__, None, None, None)
+    cameraIds = vmb.get_all_cameras()
+    nbCamera = len(cameraIds)
+    print( nbCamera,"Alliedvision Cameras available :")
+    for i in range (0,nbCamera):
+        print(cameraIds[i])
 except :
     print('vimbaX not installed')
     try :
@@ -193,8 +222,9 @@ class ALLIEDVISION (QWidget):
     def setCamParameter(self):
         """
         Set initial parameters
-    
+
         """
+        self.keepOpen()
         self.camLanguage = dict()
         with vmb:
             with self.cam0:
@@ -208,7 +238,13 @@ class ALLIEDVISION (QWidget):
               self.cam0.AcquisitionMode.set('SingleFrame')#Continuous
               
             
-        ## init cam parameter## different command name depend on camera type 
+        ## init cam parameter## different command name depend on camera type
+        # default values for camera models not listed below (SFNC naming)
+        self.camLanguage['exposure'] = 'ExposureTime'
+        self.LineTrigger = 'Line1'
+        if self.modelCam.startswith('Allied Vision 1800 U-'): # 1800 U-050m, U-2050m ...
+            self.camLanguage['exposure'] = 'ExposureTime'
+            self.LineTrigger = str(self.conf.value(self.nbcam+"/LineTrigger", 'Line1'))
         if self.modelCam == "GT1290":
             self.camLanguage['exposure'] = 'ExposureTimeAbs'
             self.LineTrigger = 'Line1'#☺str(self.conf.value(self.nbcam+"/LineTrigger")) # line2 for Mako Line 1 for guppy (not tested)
@@ -235,6 +271,7 @@ class ALLIEDVISION (QWidget):
             with self.cam0:
                 
                 self.camParameter["trigger"] = self.cam0.TriggerMode.get()
+                self.setPixelFormat()
                 if self.modelCam == 'Allied Vision Mako U-029B':
                     pass
                 else:
@@ -262,14 +299,20 @@ class ALLIEDVISION (QWidget):
         
                 self.camParameter["gainMax"] = self.cam0.Gain.get_range()[1]
                 self.camParameter["gainMin"] = self.cam0.Gain.get_range()[0]
-                if self.camParameter["gainMin"] <= int(self.conf.value(self.nbcam+"/gain")) <= self.camParameter["gainMax"]:
-                    self.cam0.Gain.set(int(self.conf.value(self.nbcam+"/gain")))
-                else:
-                    print('gain error: gain set to minimum value')
-                    self.cam0.Gain.set(int(self.camParameter["gainMin"]))
-                
-                self.camParameter["gain"] = self.cam0.Gain.get()
-        
+                try:
+                    if self.camParameter["gainMin"] <= int(self.conf.value(self.nbcam+"/gain")) <= self.camParameter["gainMax"]:
+                        self.cam0.Gain.set(int(self.conf.value(self.nbcam+"/gain")))
+                    else:
+                        print('gain error: gain set to minimum value')
+                        self.cam0.Gain.set(int(self.camParameter["gainMin"]))
+                except Exception as e:
+                    print('warning: camera refused gain setting, keep current gain:', e)
+                try:
+                    self.camParameter["gain"] = self.cam0.Gain.get()
+                except Exception as e:
+                    print('warning: cannot read gain:', e)
+                    self.camParameter["gain"] = self.camParameter["gainMin"]
+
         self.threadRunAcq = ThreadRunAcq(self)
         self.threadRunAcq.newDataRun.connect(self.newImageReceived)
         self.threadRunAcq.newStateCam.connect(self.stateCam)
@@ -277,8 +320,54 @@ class ALLIEDVISION (QWidget):
         self.threadOneAcq.newDataRun.connect(self.newImageReceived)#,QtCore.Qt.DirectConnection)
         self.threadOneAcq.newStateCam.connect(self.stateCam)
             
+    def keepOpen(self):
+        '''
+        the API (vmb) and the camera stay open until closeCamera : the "with vmb" and
+        "with self.cam0" of the methods and threads then only increment a counter
+        (otherwise each of them starts the API and opens the camera again : seconds)
+        '''
+        if getattr(self, 'isOpen', False):
+            return
+        try:
+            vmb.__enter__()
+            self.cam0.__enter__()
+            self.isOpen = True
+        except Exception as e:
+            print('camera can not stay open :', e)
+            self.isOpen = False
+
+    def setPixelFormat(self):
+        '''
+        pixel format from the ini file (key pixelFormat, ex : Mono8, Mono10, Mono12)
+        default : Mono12 for the 1800 U cameras, unchanged for the others
+        packed formats (Mono12p ...) are not used : no numpy conversion
+        to be called inside "with vmb: with self.cam0:"
+        sets self.camParameter["bitDepth"]
+        '''
+        fmt = self.conf.value(self.nbcam+"/pixelFormat")
+        formats = {str(f): f for f in self.cam0.get_pixel_formats()}
+        sensorBits = None
+        try:  # real ADC depth (U-2050m : 10 bits) : Mono12 on a 10-bit sensor never reaches 4095
+            sensorBits = int(''.join(c for c in str(self.cam0.SensorBitDepth.get()) if c.isdigit()))
+        except Exception:
+            pass
+        if fmt is None and self.modelCam.startswith('Allied Vision 1800 U-'):
+            fmt = 'Mono12'
+            if sensorBits is not None and 'Mono%d' % sensorBits in formats:
+                fmt = 'Mono%d' % sensorBits
+        if fmt:
+            fmt = str(fmt)
+            if fmt in formats and not fmt.endswith('p'):
+                self.cam0.set_pixel_format(formats[fmt])
+            else:
+                print('pixel format', fmt, 'not available :', list(formats))
+        current = str(self.cam0.get_pixel_format())
+        digits = ''.join(c for c in current if c.isdigit())
+        self.camParameter["bitDepth"] = int(digits) if digits else 8
+        print('pixel format :', current, '  sensor bit depth :', sensorBits)
+
     def setExposure(self,sh):
-        ''' 
+        '''
             set exposure time in ms
         '''
         with vmb:
@@ -296,8 +385,14 @@ class ALLIEDVISION (QWidget):
         '''
         with vmb:
                 with self.cam0:
-                    self.cam0.Gain.set(g) 
-                    self.camParameter["gain"] = self.cam0.Gain.get()
+                    try:
+                        self.cam0.Gain.set(g)
+                    except Exception as e:
+                        print('warning: camera refused gain setting:', e)
+                    try:
+                        self.camParameter["gain"] = self.cam0.Gain.get()
+                    except Exception as e:
+                        print('warning: cannot read gain:', e)
         print("Gain is set to",self.camParameter["gain"])   
             
     # def softTrigger(self):
@@ -358,6 +453,15 @@ class ALLIEDVISION (QWidget):
                         self.cam0.AcquisitionStop.run()
                         #self.cam0.DeviceReset.run()
             except:pass
+        if getattr(self, 'isOpen', False):  # see keepOpen
+            for thread in (self.threadRunAcq, self.threadOneAcq):
+                QtCore.QThread.wait(thread, 5000)  # ms (ThreadOneAcq.wait is redefined in s)
+            self.isOpen = False
+            try:
+                self.cam0.__exit__(None, None, None)
+                vmb.__exit__(None, None, None)
+            except Exception as e:
+                print('close camera :', e)
 
     def endAcquisition(self):
         self.endAcq.emit(True)
@@ -468,4 +572,4 @@ class ThreadOneAcq(QtCore.QThread):
 if __name__ == "__main__":       
     #appli = QApplication(sys.argv) 
     e = ALLIEDVISION(cam=None)
-    #appli.exec_()          
+    #appli.exec()          

@@ -485,4 +485,4 @@ if __name__ == "__main__":
     appli = QApplication(sys.argv) 
     e = IDS(cam=None)
     e.openFirstCam()
-    appli.exec_()          
+    appli.exec()          

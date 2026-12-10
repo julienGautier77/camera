@@ -134,3 +134,6 @@ confCamera.ini
 # Lanceurs generes par createNewCam.py (propres a chaque PC)
 test.py
 test.desktop
+
+# Shack-Hartmann reference grid (machine specific)
+hartmannRef_*.npz
