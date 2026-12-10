@@ -1,5 +1,6 @@
 # camera
-Change confCamera-Source.ini to confCamera.ini
+confCamera.ini (settings of the cameras of this PC, not in git) is created from
+confCamera-SOURCE.ini at the first start.
 
 Data acquistion with different type of camera based on pyQtgraph  
 It use visu module to display the data received  

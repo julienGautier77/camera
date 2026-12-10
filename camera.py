@@ -44,13 +44,25 @@ from PyQt6 import QtGui
 from PyQt6.QtCore import pyqtSlot
 
 import sys,time
-import pathlib,os
+import pathlib,os,shutil
 import qdarkstyle
 import numpy as np
 import __init__
 
 __version__ = __init__.__version__
 __author__ = __init__.__author__
+
+
+
+def copyExampleIni(confpath):
+    '''
+    first start : confCamera.ini (not in git, specific to each PC) is created
+    from confCamera-SOURCE.ini
+    '''
+    source = pathlib.Path(__file__).parent / 'confCamera-SOURCE.ini'
+    if not os.path.exists(confpath) and source.exists():
+        shutil.copy(source, confpath)
+        print('first start : %s created from %s' % (confpath, source.name))
 
 
 class CAMERA(QWidget):
@@ -145,6 +157,7 @@ class CAMERA(QWidget):
         
         if self.confpath == None:
             self.confpath = str(p.parent / confFile) # ini file with global path
+        copyExampleIni(self.confpath)
         
         self.conf = QtCore.QSettings(self.confpath, QtCore.QSettings.Format.IniFormat) # ini file 
         self.kwds["confpath"] = self.confpath

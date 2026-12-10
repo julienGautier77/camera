@@ -314,6 +314,8 @@ class NEWCAM(QWidget):
                 return
             appText, appModule, appClass, appArgs = APP_TYPES[texts.index(typ)]
             self.confpath = str(p.parent / 'confCamera.ini') # ini file with global path
+            from camera import copyExampleIni
+            copyExampleIni(self.confpath)  # first start : created from confCamera-SOURCE.ini
             self.conf = QtCore.QSettings(self.confpath, QtCore.QSettings.Format.IniFormat) # ini file 
         
             # create a new camera in the config file 
