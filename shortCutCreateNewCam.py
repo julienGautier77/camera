@@ -13,7 +13,12 @@ shortcutName = 'Add new camera' + ".lnk"
 shorcutPath = os.path.join(desktop,shortcutName )
 shell = win32com.client.Dispatch("WScript.Shell")
 shortcut = shell.CreateShortCut(shorcutPath)
-shortcut.Targetpath = target_path
+# the shortcut starts the Python running this script (ex C:\ProgramData\miniforge3),
+# pythonw : no console window ; it does not depend on the .py file association
+exe = pathlib.Path(sys.executable)
+pythonw = exe.with_name('pythonw.exe')
+shortcut.Targetpath = str(pythonw if pythonw.exists() else exe)
+shortcut.Arguments = '"' + str(pathlib.Path(target_path)) + '"'
 shortcut.WorkingDirectory = os.path.dirname(target_path)
 shortcut.IconLocation = icon_path
 shortcut.save() 

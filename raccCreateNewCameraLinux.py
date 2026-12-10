@@ -8,7 +8,10 @@ path = str(path.parent)
 
 fichierRacourci='createNewCam.desktop'
 fichierName = 'createNewCam'
-env = str(pathlib.Path(__file__).parent.parent.parent.parent) + '/loaenv/bin/python3.12'
+# python3 of the loaenv virtual environment : exists whatever the Python version (3.12, 3.14 ...)
+env = str(pathlib.Path(__file__).parent.parent.parent.parent) + '/loaenv/bin/python3'
+if not os.path.exists(env):
+    env = sys.executable
 with open(fichierRacourci, "w") as fichierR:
                     l = ['[Desktop Entry]']
                     fichierR.write('\n'.join(l))

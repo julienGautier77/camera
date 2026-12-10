@@ -1,4 +1,4 @@
-#! /home/sallejaune/loaenv/bin/python3.12
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 """
@@ -190,12 +190,13 @@ class NEWCAM(QWidget):
             path = pathlib.Path(__file__)
             path = str(path.parent)
             fichierName = path + '/' + self.nbcam + '.py'
-            env = str(pathlib.Path(__file__).parent.parent.parent.parent) + '/loaenv/bin/python3.12'
+            # the Python running createNewCam (it has PyQt6), whatever its version (3.12, 3.14 ...)
+            env = sys.executable
             print ('path',pathlib.Path(__file__).parent.parent.parent.parent)
             print(fichierName)
             #strCam="     e = CAMERA(cam='" +self.nbcam + "')"
             strCam = "     e = CAMERA(cam='" +self.nbcam + "',scan=False,motRSAI = False)"
-            top = '#!'+env #'#! /home/Zita1/loaenv/bin/python3.12' #   '#!'+ str(pathlib.Path(__file__).parent.parent.parent.parent)+ '/home/upx/loaenv/bin/python3.12'
+            top = '#!'+env
             if motRSAI is True :
                 strCam = "     e = CAMERAONEMOTOR(cam='" +self.nbcam + "')"
                 lines = [top,'from PyQt6.QtWidgets import QApplication','from CamMoteurScan import CAMERAONEMOTOR','import sys','import qdarkstyle','']
@@ -275,7 +276,12 @@ class NEWCAM(QWidget):
                 shorcutPath = os.path.join(desktop,shortcutName )
                 shell = win32com.client.Dispatch("WScript.Shell")
                 shortcut = shell.CreateShortCut(shorcutPath)
-                shortcut.Targetpath = target_path
+                # the shortcut starts the Python running createNewCam (ex C:\ProgramData\miniforge3),
+                # pythonw : no console window ; it does not depend on the .py file association
+                exe = pathlib.Path(sys.executable)
+                pythonw = exe.with_name('pythonw.exe')
+                shortcut.Targetpath = str(pythonw if pythonw.exists() else exe)
+                shortcut.Arguments = '"' + str(pathlib.Path(target_path)) + '"'
                 shortcut.WorkingDirectory = os.path.dirname(target_path)
                 shortcut.IconLocation = icon_path
                 shortcut.save() 
