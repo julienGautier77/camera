@@ -80,7 +80,7 @@ class ONEMOTOR(QWidget):
         # pos.setMaximumHeight(20)
         nameBox = QLabel(self)
         nameBox.setText("Foc")
-        nameBox.setAlignment(Qt.AlignCenter)
+        nameBox.setAlignment(Qt.AlignmentFlag.AlignCenter)
         nameBox.setStyleSheet('font: bold 15px;color: purple')
         self.position = QLabel('1234567')
         self.position.setMaximumHeight(50)

@@ -24,18 +24,14 @@ class Imaging :
             The default is 'camDefault'.
         conf : TYPE, optional
             DESCRIPTION.a QtCore.QSettings  objet : 
-            QtCore.QSettings('file.ini', QtCore.QSettings.IniFormat)
+            QtCore.QSettings('file.ini', QtCore.QSettings.Format.IniFormat)
             where file is the ini file where camera parameters are saved
             usefull to set init parameters (expTime and gain)
             The default is None.
 """
 
-try :
-    from PyQt6.QtWidgets import QWidget,QInputDialog
-    from PyQt6 import QtCore,QtGui
-except ImportError:
-    print('import error pyqt6 ')
-    from PyQt5.QtWidgets import QApplication,QWidget
+from PyQt6.QtWidgets import QWidget,QInputDialog
+from PyQt6 import QtCore,QtGui
 
 
 
@@ -79,7 +75,7 @@ class IMGSOURCE (QWidget):
             The default is 'camDefault'.
         conf : TYPE, optional
             DESCRIPTION.a QtCore.QSettings  objet : 
-                conf=QtCore.QSettings('file.ini', QtCore.QSettings.IniFormat)
+                conf=QtCore.QSettings('file.ini', QtCore.QSettings.Format.IniFormat)
                 where file is the ini file where camera parameters are saved
                 usefull to set init parameters (expTime and gain)
             The default is None.
@@ -418,7 +414,7 @@ class ThreadOneAcq(QtCore.QThread):
 if __name__ == "__main__":       
     
     appli = QApplication(sys.argv) 
-    # appli.setStyleSheet(qdarkstyle.load_stylesheet_pyqt5())
+    # appli.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
     pathVisu='C:/Users/loa/Desktop/Python/guppyCam/guppyCam/confVisuFootPrint.ini'
     e = IMGSOURCE(cam='camDefault')  
    

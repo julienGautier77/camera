@@ -35,16 +35,13 @@ pip install git+https//github.com/julienGautier77/visu
 @author: juliengautier
 """
 
-try :
-    from PyQt6.QtWidgets import QApplication,QVBoxLayout,QHBoxLayout,QWidget,QLayout,QDoubleSpinBox,QMainWindow
-    from PyQt6.QtWidgets import QComboBox,QSlider,QLabel,QSpinBox,QToolButton,QMenu,QInputDialog,QDockWidget,QProgressBar
-    from PyQt6 import QtCore
-    from PyQt6.QtGui import QIcon
-    from PyQt6.QtCore import Qt,QTimer
-    from PyQt6 import QtGui 
-    from PyQt6.QtCore import pyqtSlot
-except ImportError:
-    print('error import PyQt6 you can try to use pyQt5 branch')
+from PyQt6.QtWidgets import QApplication,QVBoxLayout,QHBoxLayout,QWidget,QLayout,QDoubleSpinBox,QMainWindow
+from PyQt6.QtWidgets import QComboBox,QSlider,QLabel,QSpinBox,QToolButton,QMenu,QInputDialog,QDockWidget,QProgressBar
+from PyQt6 import QtCore
+from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import Qt,QTimer
+from PyQt6 import QtGui 
+from PyQt6.QtCore import pyqtSlot
 
 import sys,time
 import pathlib,os
@@ -458,7 +455,7 @@ class CAMERA(QWidget):
             hboxShutter.setSpacing(10)
             vboxShutter = QVBoxLayout()
             vboxShutter.setSpacing(0)
-            vboxShutter.addWidget(self.labelExp)#,Qt.AlignLef)
+            vboxShutter.addWidget(self.labelExp)#,Qt.AlignmentFlag.AlignLeft)
             
             hboxShutter.addWidget(self.hSliderShutter)
             hboxShutter.addWidget(self.shutterBox)
@@ -549,7 +546,7 @@ class CAMERA(QWidget):
             hMainLayout.addWidget(self.visualisation)
             self.setLayout(hMainLayout)
             self.setContentsMargins(0, 0, 0, 0)
-            #self.setWindowFlags(QtCore.Qt.WindowStaysOnTopHint) # set window on the top 
+            #self.setWindowFlags(QtCore.Qt.WindowType.WindowStaysOnTopHint) # set window on the top 
             #self.activateWindow()
             #self.raise_()
             #self.showNormal()

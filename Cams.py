@@ -125,7 +125,7 @@ class MainWindows(QWidget):
         self.height=1700
         self.setGeometry(self.left,self.top,self.width,self.height)
         self.setWindowTitle('Lolita Cameras' )
-        self.setStyleSheet(qdarkstyle.load_stylesheet_pyqt5())
+        self.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
         p = pathlib.Path(__file__)
         sepa=os.sep
         self.icon=str(p.parent) + sepa + 'icons' +sepa
@@ -184,7 +184,7 @@ class MainWindows(QWidget):
 if __name__=='__main__':
     
     app=QApplication(sys.argv)
-    app.setStyleSheet(qdarkstyle.load_stylesheet_pyqt5())
+    app.setStyleSheet(qdarkstyle.load_stylesheet(qt_api='pyqt6'))
     multiTab=App4Cam()
     multiTab.show()
     sys.exit(app.exec() )

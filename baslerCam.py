@@ -13,7 +13,7 @@ BASLER class : class to control basler camera
             The default is 'camDefault'.
         conf : TYPE, optional
             DESCRIPTION.a QtCore.QSettings  objet : 
-                conf=QtCore.QSettings('file.ini', QtCore.QSettings.IniFormat)
+                conf=QtCore.QSettings('file.ini', QtCore.QSettings.Format.IniFormat)
                 where file is the ini file where camera paremetesr are saved
             The default is None.
         
@@ -102,7 +102,7 @@ class BASLER (QtCore.QThread):
             cam.Attach(tlFactory.CreateDevice(devices[i]))
             items=items+(str(cam.GetDeviceInfo().GetFriendlyName()),)
            
-        item, ok = QInputDialog.getItem(self, "Select Basler camera","List of avaible camera", items, 0, False,flags=QtCore.Qt.WindowStaysOnTopHint)
+        item, ok = QInputDialog.getItem(self, "Select Basler camera","List of avaible camera", items, 0, False,flags=QtCore.Qt.WindowType.WindowStaysOnTopHint)
             
         if ok and item:
             items = list(items)
@@ -241,7 +241,7 @@ class BASLER (QtCore.QThread):
         self.threadRunAcq = ThreadRunAcq(self)
         
         if self.multi == True:
-            self.threadRunAcq.newDataRun.connect(self.newImageReceived,QtCore.Qt.DirectConnection)
+            self.threadRunAcq.newDataRun.connect(self.newImageReceived,QtCore.Qt.ConnectionType.DirectConnection)
         else:
             self.threadRunAcq.newDataRun.connect(self.newImageReceived)
              

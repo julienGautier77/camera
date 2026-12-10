@@ -11,15 +11,8 @@ IDS camera control :
 file:///C:/Program%20Files/IDS/uEye/help/uEye_Manual/index.html#index.html?&_suid=163540684054707250791231363218
 
 """
-try :
-    from PyQt6.QtWidgets import QWidget,QInputDialog,QApplication
-    from PyQt6 import QtCore,QtGui
-except ImportError:
-
-    print ("import error Pyqt6")
-    from PyQt5.QtWidgets import QApplication,QWidget
-    from pyqtgraph.Qt import QtCore
-    from PyQt5 import QtGui 
+from PyQt6.QtWidgets import QWidget,QInputDialog,QApplication
+from PyQt6 import QtCore,QtGui
 import time,sys
 import numpy as np
 
@@ -265,7 +258,7 @@ class IDS (QWidget):
         self.threadRunAcq.newDataRun.connect(self.newImageReceived)
         
         self.threadOneAcq=ThreadOneAcq(self)
-        self.threadOneAcq.newDataRun.connect(self.newImageReceived)#,QtCore.Qt.DirectConnection)
+        self.threadOneAcq.newDataRun.connect(self.newImageReceived)#,QtCore.Qt.ConnectionType.DirectConnection)
         self.threadOneAcq.newStateCam.connect(self.stateCam)
         self.threadOneAcq.endAcq.connect(self.endAcquisition)
             

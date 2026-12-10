@@ -193,7 +193,7 @@ class DUMMYCAM(QWidget):
         self.threadRunAcq.newDataRun.connect(self.newImageReceived)
         self.threadRunAcq.newStateCam.connect(self.stateCam)
         self.threadOneAcq = ThreadOneAcq(self)
-        self.threadOneAcq.newDataRun.connect(self.newImageReceived)  # ,QtCore.Qt.DirectConnection)
+        self.threadOneAcq.newDataRun.connect(self.newImageReceived)  # ,QtCore.Qt.ConnectionType.DirectConnection)
         self.threadOneAcq.newStateCam.connect(self.stateCam)
 
     def setExposure(self, sh):

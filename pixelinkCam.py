@@ -13,7 +13,7 @@ pixelink class : an easer class to control basler camera
             The default is 'camDefault'.
         conf : TYPE, optional
             DESCRIPTION.a QtCore.QSettings  objet : 
-                conf=QtCore.QSettings('file.ini', QtCore.QSettings.IniFormat)
+                conf=QtCore.QSettings('file.ini', QtCore.QSettings.Format.IniFormat)
                 where file is the ini file where camera paremetesr are saved
             The default is None.
         
@@ -191,7 +191,7 @@ class PIXELINK (QtCore.QThread):
         
         
         if self.multi==True:
-            self.threadRunAcq.newDataRun.connect(self.newImageReceived,QtCore.Qt.DirectConnection)
+            self.threadRunAcq.newDataRun.connect(self.newImageReceived,QtCore.Qt.ConnectionType.DirectConnection)
         else:
             self.threadRunAcq.newDataRun.connect(self.newImageReceived)
            

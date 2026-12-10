@@ -25,7 +25,7 @@ class ALLIEDVISION :
             The default is 'camDefault'.
         conf : TYPE, optional
             DESCRIPTION.a QtCore.QSettings  objet : 
-            QtCore.QSettings('file.ini', QtCore.QSettings.IniFormat)
+            QtCore.QSettings('file.ini', QtCore.QSettings.Format.IniFormat)
             where file is the ini file where camera parameters are saved
             usefull to set init parameters (expTime and gain)
             The default is None.
@@ -317,7 +317,7 @@ class ALLIEDVISION (QWidget):
         self.threadRunAcq.newDataRun.connect(self.newImageReceived)
         self.threadRunAcq.newStateCam.connect(self.stateCam)
         self.threadOneAcq = ThreadOneAcq(self)
-        self.threadOneAcq.newDataRun.connect(self.newImageReceived)#,QtCore.Qt.DirectConnection)
+        self.threadOneAcq.newDataRun.connect(self.newImageReceived)#,QtCore.Qt.ConnectionType.DirectConnection)
         self.threadOneAcq.newStateCam.connect(self.stateCam)
             
     def keepOpen(self):
